@@ -1,0 +1,11 @@
+# Minimal local Supabase config. Run `supabase init` to regenerate the full file.
+project_id = "sprintops"
+
+[db]
+port = 54322
+major_version = 15
+
+[auth]
+enable_signup = true
+# Email confirmation handled by the app's own verification flow in Phase 0.
+enable_confirmations = false

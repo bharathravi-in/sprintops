@@ -1,0 +1,8 @@
+/**
+ * @sprintops/shared — single source of truth for domain types and Zod schemas,
+ * imported by both the API (server-side validation) and the web app (RHF forms).
+ */
+export * from './common.js';
+export * from './rbac.js';
+export * from './auth.js';
+export * from './tenant.js';
