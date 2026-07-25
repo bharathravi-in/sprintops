@@ -1,27 +1,26 @@
 import AccessTimeRoundedIcon from '@mui/icons-material/AccessTimeRounded';
-import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import AssignmentTurnedInRoundedIcon from '@mui/icons-material/AssignmentTurnedInRounded';
 import BlockRoundedIcon from '@mui/icons-material/BlockRounded';
 import BoltRoundedIcon from '@mui/icons-material/BoltRounded';
-import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import PendingActionsRoundedIcon from '@mui/icons-material/PendingActionsRounded';
-import RadioButtonUncheckedRoundedIcon from '@mui/icons-material/RadioButtonUncheckedRounded';
 import TrendingUpRoundedIcon from '@mui/icons-material/TrendingUpRounded';
 import {
   Avatar,
   Box,
-  Button,
   Card,
   CardContent,
   Chip,
-  Divider,
   Grid,
   LinearProgress,
+  Skeleton,
   Stack,
   Typography,
 } from '@mui/material';
-import { alpha, useTheme } from '@mui/material/styles';
+import { alpha } from '@mui/material/styles';
+import { FEATURE_STATUS_META, type FeatureStatus } from '@sprintops/shared';
 import { StatCard } from '../components/StatCard.js';
+import { STATUS_ACCENT, initials } from '../components/featureMeta.js';
+import { useDashboardSummary } from '../hooks/useDashboard.js';
 import { useAuth } from '../store/AuthContext.js';
 
 function greeting(): string {
@@ -31,184 +30,141 @@ function greeting(): string {
   return 'Good evening';
 }
 
-// Illustrative data — replaced with live sprint/feature data in Phase 1.
-const ACTIVITY = [
-  { who: 'Leo Lead', action: 'assigned', target: 'Checkout redesign', when: '12m ago', color: 'primary' },
-  { who: 'Dev Dana', action: 'completed checklist on', target: 'Auth API', when: '1h ago', color: 'success' },
-  { who: 'Ada Admin', action: 'created sprint', target: 'Sprint 14', when: '3h ago', color: 'info' },
-  { who: 'Dev Dana', action: 'flagged a blocker on', target: 'Payments webhook', when: '5h ago', color: 'warning' },
-] as const;
+const ACTION_TEXT: Record<string, string> = {
+  created: 'created',
+  updated: 'updated',
+  deleted: 'deleted',
+  assigned: 'assigned',
+  status_changed: 'moved',
+  checklist_updated: 'updated checklist on',
+  checklist_item_added: 'added a checklist item to',
+  checklist_template_applied: 'applied a template to',
+  daily_update_added: 'logged a daily update on',
+};
 
-const CHECKLIST = [
-  { label: 'UI implemented', done: true },
-  { label: 'API integration', done: true },
-  { label: 'Unit tests', done: true },
-  { label: 'Error handling', done: false },
-  { label: 'Code review', done: false },
-  { label: 'QA passed', done: false },
-];
+function relativeTime(iso: string): string {
+  const diff = Date.now() - new Date(iso).getTime();
+  const m = Math.floor(diff / 60000);
+  if (m < 1) return 'just now';
+  if (m < 60) return `${m}m ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h ago`;
+  return `${Math.floor(h / 24)}d ago`;
+}
+
+function activityTarget(meta: Record<string, unknown>): string {
+  return (meta.title as string) || (meta.name as string) || (meta.key as string) || '';
+}
 
 export function DashboardPage() {
-  const theme = useTheme();
   const { user } = useAuth();
+  const { data, isLoading } = useDashboardSummary();
   const name = (user?.email?.split('@')[0] ?? 'there').replace(/\b\w/g, (c) => c.toUpperCase());
-  const done = CHECKLIST.filter((c) => c.done).length;
+
+  const sprintPct =
+    data?.activeSprint && data.activeSprint.total > 0
+      ? (data.activeSprint.done / data.activeSprint.total) * 100
+      : 0;
 
   return (
     <Box>
-      {/* Header */}
-      <Stack
-        direction={{ xs: 'column', sm: 'row' }}
-        justifyContent="space-between"
-        alignItems={{ sm: 'center' }}
-        gap={2}
-        mb={3}
-      >
-        <Box>
-          <Typography variant="h4">
-            {greeting()}, {name} 👋
-          </Typography>
-          <Typography color="text.secondary">
-            {new Date().toLocaleDateString(undefined, {
-              weekday: 'long',
-              month: 'long',
-              day: 'numeric',
-            })}{' '}
-            · Here's what's happening across your teams.
-          </Typography>
-        </Box>
-        <Button variant="contained" startIcon={<AddRoundedIcon />} size="large">
-          New feature
-        </Button>
-      </Stack>
+      <Box mb={3}>
+        <Typography variant="h4">
+          {greeting()}, {name} 👋
+        </Typography>
+        <Typography color="text.secondary">
+          {new Date().toLocaleDateString(undefined, {
+            weekday: 'long',
+            month: 'long',
+            day: 'numeric',
+          })}{' '}
+          · Here's what's happening across your teams.
+        </Typography>
+      </Box>
 
-      {/* KPI row */}
-      <Grid container spacing={2.5}>
-        <Grid item xs={12} sm={6} md={3}>
-          <StatCard
-            index={0}
-            label="Features in progress"
-            value={12}
-            icon={<AssignmentTurnedInRoundedIcon />}
-            color="primary"
-            delta={{ value: '8%', positive: true }}
-          />
+      {isLoading ? (
+        <Grid container spacing={2.5}>
+          {[0, 1, 2, 3].map((i) => (
+            <Grid item xs={12} sm={6} md={3} key={i}>
+              <Skeleton variant="rounded" height={130} sx={{ borderRadius: 4 }} />
+            </Grid>
+          ))}
         </Grid>
-        <Grid item xs={12} sm={6} md={3}>
-          <StatCard
-            index={1}
-            label="Delayed features"
-            value={3}
-            icon={<AccessTimeRoundedIcon />}
-            color="warning"
-            delta={{ value: '2', positive: false }}
-          />
+      ) : (
+        <Grid container spacing={2.5}>
+          <Grid item xs={12} sm={6} md={3}>
+            <StatCard index={0} label="Features in progress" value={data?.counts.inProgress ?? 0} icon={<AssignmentTurnedInRoundedIcon />} color="primary" />
+          </Grid>
+          <Grid item xs={12} sm={6} md={3}>
+            <StatCard index={1} label="Delayed features" value={data?.counts.delayed ?? 0} icon={<AccessTimeRoundedIcon />} color="warning" />
+          </Grid>
+          <Grid item xs={12} sm={6} md={3}>
+            <StatCard index={2} label="Blocked" value={data?.counts.blocked ?? 0} icon={<BlockRoundedIcon />} color="error" />
+          </Grid>
+          <Grid item xs={12} sm={6} md={3}>
+            <StatCard index={3} label="Velocity (done pts)" value={data?.velocityPoints ?? 0} icon={<TrendingUpRoundedIcon />} color="success" />
+          </Grid>
         </Grid>
-        <Grid item xs={12} sm={6} md={3}>
-          <StatCard
-            index={2}
-            label="Blocked"
-            value={1}
-            icon={<BlockRoundedIcon />}
-            color="error"
-          />
-        </Grid>
-        <Grid item xs={12} sm={6} md={3}>
-          <StatCard
-            index={3}
-            label="Sprint velocity"
-            value="42 pts"
-            icon={<TrendingUpRoundedIcon />}
-            color="success"
-            delta={{ value: '12%', positive: true }}
-          />
-        </Grid>
-      </Grid>
+      )}
 
       <Grid container spacing={2.5} mt={0.5}>
-        {/* Sprint progress */}
+        {/* Sprint + status breakdown */}
         <Grid item xs={12} md={8}>
           <Card sx={{ height: '100%' }}>
             <CardContent>
-              <Stack direction="row" justifyContent="space-between" alignItems="center" mb={2}>
-                <Box>
-                  <Typography variant="h6">Sprint 14 · Web Platform</Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    6 days remaining · 8 of 12 features complete
-                  </Typography>
-                </Box>
-                <Chip icon={<BoltRoundedIcon />} label="On track" color="success" variant="outlined" />
-              </Stack>
-
-              <Stack spacing={2.5} mt={1}>
-                {[
-                  { label: 'Completed', value: 67, color: theme.palette.success.main },
-                  { label: 'In progress', value: 25, color: theme.palette.primary.main },
-                  { label: 'Blocked', value: 8, color: theme.palette.error.main },
-                ].map((row) => (
-                  <Box key={row.label}>
-                    <Stack direction="row" justifyContent="space-between" mb={0.5}>
+              {data?.activeSprint ? (
+                <>
+                  <Stack direction="row" justifyContent="space-between" alignItems="center" mb={1}>
+                    <Box>
+                      <Typography variant="h6">{data.activeSprint.name}</Typography>
                       <Typography variant="body2" color="text.secondary">
-                        {row.label}
+                        {data.activeSprint.done} of {data.activeSprint.total} features complete
                       </Typography>
-                      <Typography variant="body2" fontWeight={600}>
-                        {row.value}%
-                      </Typography>
-                    </Stack>
-                    <LinearProgress
-                      variant="determinate"
-                      value={row.value}
-                      sx={{
-                        height: 8,
-                        borderRadius: 4,
-                        bgcolor: alpha(row.color, 0.15),
-                        '& .MuiLinearProgress-bar': { backgroundColor: row.color, borderRadius: 4 },
-                      }}
-                    />
-                  </Box>
-                ))}
-              </Stack>
-
-              <Divider sx={{ my: 2.5 }} />
-
-              <Typography variant="subtitle2" mb={1.5}>
-                Technical checklist · Checkout redesign
-              </Typography>
-              <Stack spacing={1}>
-                <Stack direction="row" alignItems="center" spacing={1} mb={0.5}>
+                    </Box>
+                    <Chip icon={<BoltRoundedIcon />} label="Active" color="success" variant="outlined" />
+                  </Stack>
                   <LinearProgress
                     variant="determinate"
-                    value={(done / CHECKLIST.length) * 100}
-                    sx={{ flexGrow: 1, height: 6, borderRadius: 3 }}
+                    value={sprintPct}
+                    sx={{ height: 8, borderRadius: 4, mb: 3 }}
                   />
-                  <Typography variant="caption" color="text.secondary">
-                    {done}/{CHECKLIST.length}
-                  </Typography>
-                </Stack>
-                <Grid container spacing={1}>
-                  {CHECKLIST.map((item) => (
-                    <Grid item xs={12} sm={6} key={item.label}>
-                      <Stack direction="row" alignItems="center" spacing={1}>
-                        {item.done ? (
-                          <CheckCircleRoundedIcon sx={{ fontSize: 18, color: 'success.main' }} />
-                        ) : (
-                          <RadioButtonUncheckedRoundedIcon
-                            sx={{ fontSize: 18, color: 'text.disabled' }}
-                          />
-                        )}
-                        <Typography
-                          variant="body2"
-                          sx={{
-                            color: item.done ? 'text.secondary' : 'text.primary',
-                            textDecoration: item.done ? 'line-through' : 'none',
-                          }}
-                        >
-                          {item.label}
+                </>
+              ) : (
+                <Typography variant="h6" mb={2}>
+                  Feature breakdown
+                </Typography>
+              )}
+
+              <Typography variant="subtitle2" color="text.secondary" mb={1.5}>
+                By status
+              </Typography>
+              <Stack spacing={1.75}>
+                {(Object.keys(FEATURE_STATUS_META) as FeatureStatus[]).map((s) => {
+                  const count = data?.statusBreakdown[s] ?? 0;
+                  const total = data?.counts.total || 1;
+                  return (
+                    <Box key={s}>
+                      <Stack direction="row" justifyContent="space-between" mb={0.5}>
+                        <Typography variant="body2" color="text.secondary">
+                          {FEATURE_STATUS_META[s].label}
+                        </Typography>
+                        <Typography variant="body2" fontWeight={600}>
+                          {count}
                         </Typography>
                       </Stack>
-                    </Grid>
-                  ))}
-                </Grid>
+                      <LinearProgress
+                        variant="determinate"
+                        value={(count / total) * 100}
+                        sx={{
+                          height: 6,
+                          borderRadius: 3,
+                          bgcolor: alpha(STATUS_ACCENT[s], 0.15),
+                          '& .MuiLinearProgress-bar': { backgroundColor: STATUS_ACCENT[s], borderRadius: 3 },
+                        }}
+                      />
+                    </Box>
+                  );
+                })}
               </Stack>
             </CardContent>
           </Card>
@@ -223,42 +179,36 @@ export function DashboardPage() {
                 <Typography variant="h6">Recent activity</Typography>
               </Stack>
               <Stack spacing={2.5}>
-                {ACTIVITY.map((a, i) => (
-                  <Stack key={i} direction="row" spacing={1.5} alignItems="flex-start">
-                    <Avatar
-                      sx={{
-                        width: 32,
-                        height: 32,
-                        fontSize: '0.75rem',
-                        fontWeight: 700,
-                        bgcolor: alpha(theme.palette[a.color].main, 0.15),
-                        color: theme.palette[a.color].main,
-                      }}
-                    >
-                      {a.who.split(' ').map((p) => p[0]).join('')}
+                {(data?.recentActivity ?? []).map((a) => (
+                  <Stack key={a.id} direction="row" spacing={1.5} alignItems="flex-start">
+                    <Avatar sx={{ width: 32, height: 32, fontSize: '0.7rem', fontWeight: 700, bgcolor: 'primary.main' }}>
+                      {a.actor_name ? initials(a.actor_name) : '•'}
                     </Avatar>
                     <Box>
                       <Typography variant="body2">
-                        <strong>{a.who}</strong> {a.action}{' '}
-                        <Box component="span" sx={{ color: 'primary.main', fontWeight: 600 }}>
-                          {a.target}
-                        </Box>
+                        <strong>{a.actor_name ?? 'Someone'}</strong> {ACTION_TEXT[a.action] ?? a.action}{' '}
+                        {activityTarget(a.metadata) && (
+                          <Box component="span" sx={{ color: 'primary.main', fontWeight: 600 }}>
+                            {activityTarget(a.metadata)}
+                          </Box>
+                        )}
                       </Typography>
                       <Typography variant="caption" color="text.secondary">
-                        {a.when}
+                        {relativeTime(a.created_at)}
                       </Typography>
                     </Box>
                   </Stack>
                 ))}
+                {(data?.recentActivity ?? []).length === 0 && (
+                  <Typography variant="body2" color="text.secondary">
+                    No activity yet — create a project and features to get started.
+                  </Typography>
+                )}
               </Stack>
             </CardContent>
           </Card>
         </Grid>
       </Grid>
-
-      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 3 }}>
-        Metrics shown are illustrative — live sprint & feature data lands in Phase 1.
-      </Typography>
     </Box>
   );
 }

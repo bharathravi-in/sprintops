@@ -4,10 +4,22 @@ import {
   extendZodWithOpenApi,
 } from '@asteasolutions/zod-to-openapi';
 import {
+  addChecklistItemSchema,
+  applyTemplateSchema,
+  createDailyUpdateSchema,
+  createFeatureSchema,
+  createProjectSchema,
+  createSprintSchema,
+  createTemplateSchema,
   inviteUserSchema,
   loginSchema,
+  moveFeatureSchema,
   refreshSchema,
   registerSchema,
+  toggleChecklistItemSchema,
+  updateFeatureSchema,
+  updateProjectSchema,
+  updateSprintSchema,
 } from '@sprintops/shared';
 import { z } from 'zod';
 
@@ -66,6 +78,8 @@ registry.register('RegisterInput', registerSchema.openapi('RegisterInput'));
 registry.register('LoginInput', loginSchema.openapi('LoginInput'));
 registry.register('RefreshInput', refreshSchema.openapi('RefreshInput'));
 registry.register('InviteUserInput', inviteUserSchema.openapi('InviteUserInput'));
+registry.register('CreateProjectInput', createProjectSchema.openapi('CreateProjectInput'));
+registry.register('UpdateProjectInput', updateProjectSchema.openapi('UpdateProjectInput'));
 
 const json = (schema: z.ZodTypeAny) => ({ content: { 'application/json': { schema } } });
 
@@ -154,6 +168,262 @@ registry.registerPath({
   },
 });
 
+// ── Projects ──────────────────────────────────────────────────────────────
+const projectSchema = z
+  .object({
+    id: z.string().uuid(),
+    tenant_id: z.string().uuid(),
+    name: z.string(),
+    key: z.string(),
+    description: z.string().nullable(),
+    status: z.string(),
+    priority: z.string(),
+    technology: z.array(z.string()),
+  })
+  .openapi('Project');
+
+const idParam = {
+  params: z.object({ id: z.string().uuid() }),
+};
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/projects',
+  tags: ['Projects'],
+  summary: 'List projects in the current tenant',
+  security: [{ [bearerAuth.name]: [] }],
+  responses: {
+    200: { description: 'Projects', ...json(z.object({ data: z.array(projectSchema) })) },
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/projects',
+  tags: ['Projects'],
+  summary: 'Create a project (requires manage access; enforces plan limits)',
+  security: [{ [bearerAuth.name]: [] }],
+  request: { body: json(createProjectSchema) },
+  responses: {
+    201: { description: 'Created', ...json(projectSchema) },
+    402: { description: 'Plan limit reached', ...json(errorSchema) },
+    409: { description: 'Duplicate project key', ...json(errorSchema) },
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/projects/{id}',
+  tags: ['Projects'],
+  summary: 'Get a project by id',
+  security: [{ [bearerAuth.name]: [] }],
+  request: idParam,
+  responses: {
+    200: { description: 'Project', ...json(projectSchema) },
+    404: { description: 'Not found', ...json(errorSchema) },
+  },
+});
+
+registry.registerPath({
+  method: 'patch',
+  path: '/api/projects/{id}',
+  tags: ['Projects'],
+  summary: 'Update a project',
+  security: [{ [bearerAuth.name]: [] }],
+  request: { ...idParam, body: json(updateProjectSchema) },
+  responses: {
+    200: { description: 'Updated', ...json(projectSchema) },
+    404: { description: 'Not found', ...json(errorSchema) },
+  },
+});
+
+registry.registerPath({
+  method: 'delete',
+  path: '/api/projects/{id}',
+  tags: ['Projects'],
+  summary: 'Delete a project',
+  security: [{ [bearerAuth.name]: [] }],
+  request: idParam,
+  responses: {
+    204: { description: 'Deleted' },
+    404: { description: 'Not found', ...json(errorSchema) },
+  },
+});
+
+// ── Sprints ───────────────────────────────────────────────────────────────
+registry.register('CreateSprintInput', createSprintSchema.openapi('CreateSprintInput'));
+registry.register('UpdateSprintInput', updateSprintSchema.openapi('UpdateSprintInput'));
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/sprints',
+  tags: ['Sprints'],
+  summary: 'List sprints (optionally filtered by projectId)',
+  security: [{ [bearerAuth.name]: [] }],
+  request: { query: z.object({ projectId: z.string().uuid().optional() }) },
+  responses: { 200: { description: 'Sprints', ...json(z.object({ data: z.array(z.any()) })) } },
+});
+registry.registerPath({
+  method: 'post',
+  path: '/api/sprints',
+  tags: ['Sprints'],
+  summary: 'Create a sprint',
+  security: [{ [bearerAuth.name]: [] }],
+  request: { body: json(createSprintSchema) },
+  responses: { 201: { description: 'Created' }, 403: { description: 'Insufficient role', ...json(errorSchema) } },
+});
+registry.registerPath({
+  method: 'patch',
+  path: '/api/sprints/{id}',
+  tags: ['Sprints'],
+  summary: 'Update a sprint',
+  security: [{ [bearerAuth.name]: [] }],
+  request: { params: z.object({ id: z.string().uuid() }), body: json(updateSprintSchema) },
+  responses: { 200: { description: 'Updated' }, 404: { description: 'Not found', ...json(errorSchema) } },
+});
+
+// ── Features ──────────────────────────────────────────────────────────────
+registry.register('CreateFeatureInput', createFeatureSchema.openapi('CreateFeatureInput'));
+registry.register('UpdateFeatureInput', updateFeatureSchema.openapi('UpdateFeatureInput'));
+registry.register('MoveFeatureInput', moveFeatureSchema.openapi('MoveFeatureInput'));
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/features',
+  tags: ['Features'],
+  summary: 'List features (filter by projectId / sprintId / status / assigneeId)',
+  security: [{ [bearerAuth.name]: [] }],
+  request: {
+    query: z.object({
+      projectId: z.string().uuid().optional(),
+      sprintId: z.string().uuid().optional(),
+      status: z.string().optional(),
+      assigneeId: z.string().uuid().optional(),
+    }),
+  },
+  responses: { 200: { description: 'Features', ...json(z.object({ data: z.array(z.any()) })) } },
+});
+registry.registerPath({
+  method: 'post',
+  path: '/api/features',
+  tags: ['Features'],
+  summary: 'Create a feature (auto-generates its feature key)',
+  security: [{ [bearerAuth.name]: [] }],
+  request: { body: json(createFeatureSchema) },
+  responses: { 201: { description: 'Created' }, 403: { description: 'Insufficient role', ...json(errorSchema) } },
+});
+registry.registerPath({
+  method: 'patch',
+  path: '/api/features/{id}',
+  tags: ['Features'],
+  summary: 'Update a feature (developers may edit only their assigned features)',
+  security: [{ [bearerAuth.name]: [] }],
+  request: { params: z.object({ id: z.string().uuid() }), body: json(updateFeatureSchema) },
+  responses: {
+    200: { description: 'Updated' },
+    403: { description: 'Not your feature', ...json(errorSchema) },
+    404: { description: 'Not found', ...json(errorSchema) },
+  },
+});
+registry.registerPath({
+  method: 'patch',
+  path: '/api/features/{id}/move',
+  tags: ['Features'],
+  summary: 'Board drag-drop: set status + position',
+  security: [{ [bearerAuth.name]: [] }],
+  request: { params: z.object({ id: z.string().uuid() }), body: json(moveFeatureSchema) },
+  responses: { 200: { description: 'Moved' } },
+});
+
+// ── Checklists ────────────────────────────────────────────────────────────
+registry.register('CreateTemplateInput', createTemplateSchema.openapi('CreateTemplateInput'));
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/checklists/templates',
+  tags: ['Checklists'],
+  summary: 'List reusable checklist templates',
+  security: [{ [bearerAuth.name]: [] }],
+  responses: { 200: { description: 'Templates', ...json(z.object({ data: z.array(z.any()) })) } },
+});
+registry.registerPath({
+  method: 'post',
+  path: '/api/checklists/templates',
+  tags: ['Checklists'],
+  summary: 'Create a reusable checklist template',
+  security: [{ [bearerAuth.name]: [] }],
+  request: { body: json(createTemplateSchema) },
+  responses: { 201: { description: 'Created' } },
+});
+registry.registerPath({
+  method: 'get',
+  path: '/api/checklists/feature/{featureId}',
+  tags: ['Checklists'],
+  summary: "List a feature's checklist items",
+  security: [{ [bearerAuth.name]: [] }],
+  request: { params: z.object({ featureId: z.string().uuid() }) },
+  responses: { 200: { description: 'Items', ...json(z.object({ data: z.array(z.any()) })) } },
+});
+registry.registerPath({
+  method: 'post',
+  path: '/api/checklists/feature/{featureId}/apply-template',
+  tags: ['Checklists'],
+  summary: 'Copy a template onto a feature',
+  security: [{ [bearerAuth.name]: [] }],
+  request: { params: z.object({ featureId: z.string().uuid() }), body: json(applyTemplateSchema) },
+  responses: { 201: { description: 'Applied' } },
+});
+registry.registerPath({
+  method: 'post',
+  path: '/api/checklists/feature/{featureId}',
+  tags: ['Checklists'],
+  summary: 'Add a checklist item to a feature',
+  security: [{ [bearerAuth.name]: [] }],
+  request: { params: z.object({ featureId: z.string().uuid() }), body: json(addChecklistItemSchema) },
+  responses: { 201: { description: 'Added' } },
+});
+registry.registerPath({
+  method: 'patch',
+  path: '/api/checklists/item/{itemId}',
+  tags: ['Checklists'],
+  summary: 'Toggle a checklist item done/undone',
+  security: [{ [bearerAuth.name]: [] }],
+  request: { params: z.object({ itemId: z.string().uuid() }), body: json(toggleChecklistItemSchema) },
+  responses: { 200: { description: 'Updated' } },
+});
+
+// ── Daily updates ─────────────────────────────────────────────────────────
+registry.register('CreateDailyUpdateInput', createDailyUpdateSchema.openapi('CreateDailyUpdateInput'));
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/daily-updates',
+  tags: ['Daily Tracker'],
+  summary: 'List daily updates (developers scoped to their own)',
+  security: [{ [bearerAuth.name]: [] }],
+  request: { query: z.object({ featureId: z.string().uuid().optional(), userId: z.string().uuid().optional() }) },
+  responses: { 200: { description: 'Updates', ...json(z.object({ data: z.array(z.any()) })) } },
+});
+registry.registerPath({
+  method: 'post',
+  path: '/api/daily-updates',
+  tags: ['Daily Tracker'],
+  summary: "Log the caller's daily update",
+  security: [{ [bearerAuth.name]: [] }],
+  request: { body: json(createDailyUpdateSchema) },
+  responses: { 201: { description: 'Created' } },
+});
+
+// ── Dashboard ─────────────────────────────────────────────────────────────
+registry.registerPath({
+  method: 'get',
+  path: '/api/dashboard/summary',
+  tags: ['Dashboard'],
+  summary: 'Live delivery KPIs + recent activity for the tenant',
+  security: [{ [bearerAuth.name]: [] }],
+  responses: { 200: { description: 'Summary', ...json(z.any()) } },
+});
+
 /** The generated OpenAPI 3.0 document, served as JSON and via Swagger UI. */
 export function buildOpenApiDocument() {
   const generator = new OpenApiGeneratorV3(registry.definitions);
@@ -170,6 +440,12 @@ export function buildOpenApiDocument() {
     tags: [
       { name: 'System', description: 'Health & diagnostics' },
       { name: 'Auth', description: 'Registration, login, sessions, invitations' },
+      { name: 'Projects', description: 'Project CRUD (Phase 1)' },
+      { name: 'Sprints', description: 'Sprint planning (Phase 1)' },
+      { name: 'Features', description: 'Feature execution & board (Phase 1)' },
+      { name: 'Checklists', description: 'Technical checklists & templates (Phase 1)' },
+      { name: 'Daily Tracker', description: 'Developer daily updates (Phase 1)' },
+      { name: 'Dashboard', description: 'Live delivery metrics (Phase 1)' },
     ],
   });
 }

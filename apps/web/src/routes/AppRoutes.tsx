@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { AppLayout } from '../layouts/AppLayout.js';
 import { DashboardPage } from '../pages/DashboardPage.js';
 import { LoginPage } from '../pages/LoginPage.js';
+import { ProjectDetailPage } from '../pages/ProjectDetailPage.js';
 import { ProjectsPage } from '../pages/ProjectsPage.js';
 import { RegisterPage } from '../pages/RegisterPage.js';
 import { useAuth } from '../store/AuthContext.js';
@@ -34,7 +35,8 @@ export function AppRoutes() {
       >
         <Route path="/" element={<DashboardPage />} />
         <Route path="/projects" element={<ProjectsPage />} />
-        {/* Phase 1: /projects/:id, /sprints, /features/:id, /board */}
+        <Route path="/projects/:id" element={<ProjectDetailPage />} />
+        {/* Phase 1 (remaining): /features/:id detail, /board global */}
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

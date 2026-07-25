@@ -1,5 +1,12 @@
 import { Router } from 'express';
 import { authRouter } from './auth/auth.routes.js';
+import { checklistsRouter } from './checklists/checklist.routes.js';
+import { dailyUpdatesRouter } from './daily-updates/daily.routes.js';
+import { dashboardRouter } from './dashboard/dashboard.routes.js';
+import { featuresRouter } from './features/feature.routes.js';
+import { projectsRouter } from './projects/project.routes.js';
+import { sprintsRouter } from './sprints/sprint.routes.js';
+import { usersRouter } from './users/user.routes.js';
 
 /**
  * Top-level API router. Modules are mounted here as phases land.
@@ -12,10 +19,10 @@ apiRouter.get('/health', (_req, res) => {
 });
 
 apiRouter.use('/auth', authRouter);
-
-// Phase 1 mounts (stubbed until implemented):
-// apiRouter.use('/projects', projectsRouter);
-// apiRouter.use('/sprints', sprintsRouter);
-// apiRouter.use('/features', featuresRouter);
-// apiRouter.use('/checklists', checklistsRouter);
-// apiRouter.use('/daily-updates', dailyUpdatesRouter);
+apiRouter.use('/users', usersRouter);
+apiRouter.use('/dashboard', dashboardRouter);
+apiRouter.use('/projects', projectsRouter);
+apiRouter.use('/sprints', sprintsRouter);
+apiRouter.use('/features', featuresRouter);
+apiRouter.use('/checklists', checklistsRouter);
+apiRouter.use('/daily-updates', dailyUpdatesRouter);

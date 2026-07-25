@@ -2,10 +2,12 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "outDir": "dist",
-    "rootDir": "src",
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
-    "types": ["node"]
+    "types": ["node"],
+    // App, not a library — no rootDir constraint (it imports @sprintops/shared
+    // source across the workspace) and no declaration emit. Dev runs via tsx.
+    "declaration": false
   },
   "include": ["src"]
 }
