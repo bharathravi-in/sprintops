@@ -1,5 +1,7 @@
 import type { NotificationWithActor } from '@sprintops/shared';
 import { supabaseAdmin } from '../config/supabase.js';
+import { enqueueEmail } from '../jobs/queue.js';
+import { emitToUser } from '../realtime/socket.js';
 import { logger } from '../utils/logger.js';
 
 export interface NotifyInput {
@@ -28,7 +30,27 @@ export async function notify(tenantId: string, input: NotifyInput): Promise<void
     entity_type: input.entityType ?? null,
     entity_id: input.entityId ?? null,
   });
-  if (error) logger.warn({ error, input }, 'Failed to write notification');
+  if (error) {
+    logger.warn({ error, input }, 'Failed to write notification');
+    return;
+  }
+
+  // Push live to the recipient's socket…
+  emitToUser(input.userId, 'notification:new', { kind: input.kind, title: input.title });
+
+  // …and queue an email digest entry (dev: logged by the worker).
+  const { data: recipient } = await supabaseAdmin
+    .from('users')
+    .select('email')
+    .eq('id', input.userId)
+    .maybeSingle();
+  if (recipient?.email) {
+    await enqueueEmail({
+      to: recipient.email,
+      subject: input.title,
+      text: `${input.title}\n\n${input.body ?? ''}`.trim(),
+    });
+  }
 }
 
 export async function listForUser(

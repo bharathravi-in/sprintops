@@ -32,6 +32,7 @@ import { ActivityPanel } from './ActivityPanel.js';
 import { ChecklistPanel } from './ChecklistPanel.js';
 import { CommentsPanel } from './CommentsPanel.js';
 import { DailyUpdatesPanel } from './DailyUpdatesPanel.js';
+import { FilesPanel } from './FilesPanel.js';
 import { TypeIcon, statusLabel } from './featureMeta.js';
 
 // ── Editable "Details" form (remounts per issue via key) ────────────────────
@@ -345,6 +346,7 @@ export function FeatureDetailDrawer({
             <Tab label="Comments" />
             <Tab label="Checklist" />
             <Tab label="Daily" />
+            <Tab label="Files" />
             <Tab label="Activity" />
           </Tabs>
 
@@ -369,7 +371,8 @@ export function FeatureDetailDrawer({
             {tab === 1 && <CommentsPanel featureId={feature.id} members={members} />}
             {tab === 2 && <ChecklistPanel featureId={feature.id} canEdit={canEdit} />}
             {tab === 3 && <DailyUpdatesPanel featureId={feature.id} canLog={canLog} />}
-            {tab === 4 && <ActivityPanel entityType="feature" entityId={feature.id} />}
+            {tab === 4 && <FilesPanel featureId={feature.id} canEdit={canEdit} />}
+            {tab === 5 && <ActivityPanel entityType="feature" entityId={feature.id} />}
           </Box>
         </Box>
       )}

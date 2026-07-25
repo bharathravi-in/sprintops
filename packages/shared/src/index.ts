@@ -14,3 +14,5 @@ export * from './daily.js';
 export * from './standup.js';
 export * from './comment.js';
 export * from './notification.js';
+export * from './attachment.js';
+export * from './meeting.js';

@@ -1,8 +1,10 @@
 import { Router } from 'express';
 import { activitiesRouter } from './activities/activity.routes.js';
+import { attachmentsRouter } from './attachments/attachment.routes.js';
 import { authRouter } from './auth/auth.routes.js';
 import { checklistsRouter } from './checklists/checklist.routes.js';
 import { commentsRouter } from './comments/comment.routes.js';
+import { meetingsRouter } from './meetings/meeting.routes.js';
 import { notificationsRouter } from './notifications/notification.routes.js';
 import { searchRouter } from './search/search.routes.js';
 import { dailyUpdatesRouter } from './daily-updates/daily.routes.js';
@@ -35,4 +37,6 @@ apiRouter.use('/daily-updates', dailyUpdatesRouter);
 apiRouter.use('/comments', commentsRouter);
 apiRouter.use('/notifications', notificationsRouter);
 apiRouter.use('/activities', activitiesRouter);
+apiRouter.use('/attachments', attachmentsRouter);
+apiRouter.use('/meetings', meetingsRouter);
 apiRouter.use('/search', searchRouter);

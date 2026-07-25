@@ -37,6 +37,7 @@ import { CreateFeatureDialog } from '../components/CreateFeatureDialog.js';
 import { CreateSprintDialog } from '../components/CreateSprintDialog.js';
 import { FeatureBoard } from '../components/FeatureBoard.js';
 import { FeatureDetailDrawer } from '../components/FeatureDetailDrawer.js';
+import { MeetingsPanel } from '../components/MeetingsPanel.js';
 import { StandupDrawer } from '../components/StandupDrawer.js';
 import {
   EMPTY_FILTERS,
@@ -163,6 +164,7 @@ export function ProjectDetailPage() {
         <Tab label={`List (${features?.length ?? 0})`} />
         <Tab label={`Sprints (${sprints?.length ?? 0})`} />
         <Tab label={`Standups (${standups?.length ?? 0})`} />
+        <Tab label="Meetings" />
       </Tabs>
 
       {tab === 0 && (
@@ -334,6 +336,8 @@ export function ProjectDetailPage() {
           </Grid>
         </Box>
       )}
+
+      {tab === 4 && <MeetingsPanel projectId={id} />}
 
       <CreateFeatureDialog
         projectId={id}

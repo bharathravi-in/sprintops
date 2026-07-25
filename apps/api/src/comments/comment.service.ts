@@ -7,6 +7,7 @@ import { supabaseAdmin } from '../config/supabase.js';
 import { getFeature } from '../features/feature.repository.js';
 import { recordActivity } from '../services/activity.service.js';
 import { notify } from '../notifications/notification.service.js';
+import { emitToTenant } from '../realtime/socket.js';
 import { forbidden, notFound } from '../utils/errors.js';
 
 function mapAuthor(row: Record<string, unknown>): CommentWithAuthor {
@@ -60,6 +61,8 @@ export async function createComment(
     action: 'comment_added',
     metadata: { key: feature.feature_key },
   });
+
+  emitToTenant(tenantId, 'comment:changed', { featureId });
 
   const ref = `${feature.feature_key ?? 'Issue'} · ${feature.title}`;
   // Notify mentioned users…

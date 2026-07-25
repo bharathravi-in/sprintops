@@ -7,6 +7,7 @@ import type {
 } from '@sprintops/shared';
 import { recordActivity } from '../services/activity.service.js';
 import { notify } from '../notifications/notification.service.js';
+import { emitToTenant } from '../realtime/socket.js';
 import { forbidden, notFound } from '../utils/errors.js';
 import * as repo from './feature.repository.js';
 import type { FeatureFilter } from './feature.repository.js';
@@ -55,6 +56,7 @@ export async function createFeature(actor: Actor, input: CreateFeatureInput): Pr
     action: 'created',
     metadata: { key: featureKey, title: feature.title, projectId: feature.project_id },
   });
+  emitToTenant(actor.tenantId, 'feature:changed', { projectId: feature.project_id });
   return feature;
 }
 
@@ -93,6 +95,7 @@ export async function updateFeature(
     action: 'updated',
     metadata: patch as Record<string, unknown>,
   });
+  emitToTenant(actor.tenantId, 'feature:changed', { projectId: updated.project_id });
   return updated;
 }
 
@@ -120,6 +123,7 @@ export async function moveFeature(
       metadata: { from: existing.status, to: move.status },
     });
   }
+  emitToTenant(actor.tenantId, 'feature:changed', { projectId: updated.project_id });
   return updated;
 }
 

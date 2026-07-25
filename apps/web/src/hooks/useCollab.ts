@@ -31,12 +31,12 @@ export function useCommentMutations(featureId: string) {
   return { add, flag };
 }
 
-// ── Notifications (polled — realtime push lands later in P2) ───────────────
+// ── Notifications (pushed live via useRealtime; poll only as a safety net) ──
 export function useUnreadCount() {
   return useQuery({
     queryKey: ['notifications-unread'],
     queryFn: notificationsApi.unreadCount,
-    refetchInterval: 30_000,
+    refetchInterval: 5 * 60_000,
   });
 }
 
