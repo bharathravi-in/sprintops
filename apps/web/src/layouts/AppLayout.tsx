@@ -7,7 +7,6 @@ import InsightsRoundedIcon from '@mui/icons-material/InsightsRounded';
 import LightModeRoundedIcon from '@mui/icons-material/LightModeRounded';
 import LogoutRoundedIcon from '@mui/icons-material/LogoutRounded';
 import MenuRoundedIcon from '@mui/icons-material/MenuRounded';
-import NotificationsNoneRoundedIcon from '@mui/icons-material/NotificationsNoneRounded';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import SpaceDashboardRoundedIcon from '@mui/icons-material/SpaceDashboardRounded';
 import SprintRoundedIcon from '@mui/icons-material/DirectionsRunRounded';
@@ -15,7 +14,6 @@ import ViewKanbanRoundedIcon from '@mui/icons-material/ViewKanbanRounded';
 import {
   AppBar,
   Avatar,
-  Badge,
   Box,
   Chip,
   Divider,
@@ -34,9 +32,11 @@ import {
   useMediaQuery,
 } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
+import { GlobalSearchDialog } from '../components/GlobalSearchDialog.js';
 import { Logo } from '../components/Logo.js';
+import { NotificationsBell } from '../components/NotificationsBell.js';
 import { useColorMode } from '../theme/ColorModeContext.js';
 import { useAuth } from '../store/AuthContext.js';
 
@@ -185,6 +185,19 @@ export function AppLayout() {
   const { mode, toggle } = useColorMode();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [anchor, setAnchor] = useState<null | HTMLElement>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  // ⌘K / Ctrl+K opens global search anywhere in the app.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen(true);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   return (
     <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: 'background.default' }}>
@@ -199,6 +212,7 @@ export function AppLayout() {
 
           {/* Search */}
           <Box
+            onClick={() => setSearchOpen(true)}
             sx={{
               display: 'flex',
               alignItems: 'center',
@@ -206,16 +220,16 @@ export function AppLayout() {
               px: 1.5,
               height: 38,
               width: { xs: '100%', sm: 340 },
-              borderRadius: 2.5,
+              borderRadius: 1.5,
               border: `1px solid ${theme.palette.divider}`,
               color: 'text.secondary',
               bgcolor: alpha(theme.palette.text.primary, 0.02),
-              cursor: 'text',
+              cursor: 'pointer',
             }}
           >
             <SearchRoundedIcon fontSize="small" />
             <Typography variant="body2" sx={{ flexGrow: 1 }}>
-              Search features, sprints, people…
+              Search projects, issues, sprints…
             </Typography>
             <Chip label="⌘K" size="small" variant="outlined" sx={{ height: 20, fontSize: '0.65rem' }} />
           </Box>
@@ -227,13 +241,7 @@ export function AppLayout() {
               {mode === 'dark' ? <LightModeRoundedIcon /> : <DarkModeRoundedIcon />}
             </IconButton>
           </Tooltip>
-          <Tooltip title="Notifications">
-            <IconButton>
-              <Badge color="error" variant="dot">
-                <NotificationsNoneRoundedIcon />
-              </Badge>
-            </IconButton>
-          </Tooltip>
+          <NotificationsBell />
 
           <Box
             onClick={(e) => setAnchor(e.currentTarget)}
@@ -326,6 +334,8 @@ export function AppLayout() {
           <Outlet />
         </Box>
       </Box>
+
+      <GlobalSearchDialog open={searchOpen} onClose={() => setSearchOpen(false)} />
     </Box>
   );
 }

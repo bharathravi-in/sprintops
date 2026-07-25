@@ -12,3 +12,5 @@ export * from './feature.js';
 export * from './checklist.js';
 export * from './daily.js';
 export * from './standup.js';
+export * from './comment.js';
+export * from './notification.js';

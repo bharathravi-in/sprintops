@@ -6,6 +6,7 @@ import type {
   UpdateFeatureInput,
 } from '@sprintops/shared';
 import { recordActivity } from '../services/activity.service.js';
+import { notify } from '../notifications/notification.service.js';
 import { forbidden, notFound } from '../utils/errors.js';
 import * as repo from './feature.repository.js';
 import type { FeatureFilter } from './feature.repository.js';
@@ -76,6 +77,14 @@ export async function updateFeature(
       entityId: id,
       action: 'assigned',
       metadata: { assigneeId: patch.assigneeId },
+    });
+    await notify(actor.tenantId, {
+      userId: patch.assigneeId,
+      actorId: actor.userId,
+      kind: 'assignment',
+      title: `You were assigned ${existing.feature_key ?? 'an issue'} · ${existing.title}`,
+      entityType: 'feature',
+      entityId: id,
     });
   }
   await recordActivity(actor.tenantId, actor.userId, {

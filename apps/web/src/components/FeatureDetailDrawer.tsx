@@ -28,7 +28,9 @@ import { useState } from 'react';
 import { useUpdateFeature } from '../hooks/useFeatures.js';
 import type { Member } from '../services/users.js';
 import { useAuth } from '../store/AuthContext.js';
+import { ActivityPanel } from './ActivityPanel.js';
 import { ChecklistPanel } from './ChecklistPanel.js';
+import { CommentsPanel } from './CommentsPanel.js';
 import { DailyUpdatesPanel } from './DailyUpdatesPanel.js';
 import { TypeIcon, statusLabel } from './featureMeta.js';
 
@@ -340,8 +342,10 @@ export function FeatureDetailDrawer({
 
           <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ px: 2, borderBottom: 1, borderColor: 'divider' }}>
             <Tab label="Details" />
+            <Tab label="Comments" />
             <Tab label="Checklist" />
             <Tab label="Daily" />
+            <Tab label="Activity" />
           </Tabs>
 
           <Box sx={{ p: 2, overflowY: 'auto', flexGrow: 1 }}>
@@ -362,8 +366,10 @@ export function FeatureDetailDrawer({
                 )}
               </Stack>
             )}
-            {tab === 1 && <ChecklistPanel featureId={feature.id} canEdit={canEdit} />}
-            {tab === 2 && <DailyUpdatesPanel featureId={feature.id} canLog={canLog} />}
+            {tab === 1 && <CommentsPanel featureId={feature.id} members={members} />}
+            {tab === 2 && <ChecklistPanel featureId={feature.id} canEdit={canEdit} />}
+            {tab === 3 && <DailyUpdatesPanel featureId={feature.id} canLog={canLog} />}
+            {tab === 4 && <ActivityPanel entityType="feature" entityId={feature.id} />}
           </Box>
         </Box>
       )}

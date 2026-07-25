@@ -1,6 +1,10 @@
 import { Router } from 'express';
+import { activitiesRouter } from './activities/activity.routes.js';
 import { authRouter } from './auth/auth.routes.js';
 import { checklistsRouter } from './checklists/checklist.routes.js';
+import { commentsRouter } from './comments/comment.routes.js';
+import { notificationsRouter } from './notifications/notification.routes.js';
+import { searchRouter } from './search/search.routes.js';
 import { dailyUpdatesRouter } from './daily-updates/daily.routes.js';
 import { dashboardRouter } from './dashboard/dashboard.routes.js';
 import { featuresRouter } from './features/feature.routes.js';
@@ -28,3 +32,7 @@ apiRouter.use('/standups', standupsRouter);
 apiRouter.use('/features', featuresRouter);
 apiRouter.use('/checklists', checklistsRouter);
 apiRouter.use('/daily-updates', dailyUpdatesRouter);
+apiRouter.use('/comments', commentsRouter);
+apiRouter.use('/notifications', notificationsRouter);
+apiRouter.use('/activities', activitiesRouter);
+apiRouter.use('/search', searchRouter);

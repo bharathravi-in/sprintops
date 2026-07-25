@@ -6,6 +6,7 @@ import {
 import {
   addChecklistItemSchema,
   applyTemplateSchema,
+  createCommentSchema,
   createDailyUpdateSchema,
   createFeatureSchema,
   createProjectSchema,
@@ -467,6 +468,62 @@ registry.registerPath({
   responses: { 200: { description: 'Updated standup detail' } },
 });
 
+// ── Collaboration (Phase 2) ───────────────────────────────────────────────
+registry.register('CreateCommentInput', createCommentSchema.openapi('CreateCommentInput'));
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/comments/feature/{featureId}',
+  tags: ['Collaboration'],
+  summary: 'List comments on an issue (pinned first)',
+  security: [{ [bearerAuth.name]: [] }],
+  request: { params: z.object({ featureId: z.string().uuid() }) },
+  responses: { 200: { description: 'Comments', ...json(z.object({ data: z.array(z.any()) })) } },
+});
+registry.registerPath({
+  method: 'post',
+  path: '/api/comments/feature/{featureId}',
+  tags: ['Collaboration'],
+  summary: 'Add a comment; @mentions and the assignee get notified',
+  security: [{ [bearerAuth.name]: [] }],
+  request: { params: z.object({ featureId: z.string().uuid() }), body: json(createCommentSchema) },
+  responses: { 201: { description: 'Created' } },
+});
+registry.registerPath({
+  method: 'get',
+  path: '/api/notifications',
+  tags: ['Collaboration'],
+  summary: "The caller's notification inbox",
+  security: [{ [bearerAuth.name]: [] }],
+  responses: { 200: { description: 'Notifications', ...json(z.object({ data: z.array(z.any()) })) } },
+});
+registry.registerPath({
+  method: 'get',
+  path: '/api/notifications/unread-count',
+  tags: ['Collaboration'],
+  summary: 'Unread notification count',
+  security: [{ [bearerAuth.name]: [] }],
+  responses: { 200: { description: 'Count', ...json(z.object({ count: z.number() })) } },
+});
+registry.registerPath({
+  method: 'get',
+  path: '/api/activities/{entityType}/{entityId}',
+  tags: ['Collaboration'],
+  summary: 'Activity timeline for one entity',
+  security: [{ [bearerAuth.name]: [] }],
+  request: { params: z.object({ entityType: z.string(), entityId: z.string().uuid() }) },
+  responses: { 200: { description: 'Activities', ...json(z.object({ data: z.array(z.any()) })) } },
+});
+registry.registerPath({
+  method: 'get',
+  path: '/api/search',
+  tags: ['Collaboration'],
+  summary: 'Global search across projects, issues, sprints, comments',
+  security: [{ [bearerAuth.name]: [] }],
+  request: { query: z.object({ q: z.string() }) },
+  responses: { 200: { description: 'Results' } },
+});
+
 /** The generated OpenAPI 3.0 document, served as JSON and via Swagger UI. */
 export function buildOpenApiDocument() {
   const generator = new OpenApiGeneratorV3(registry.definitions);
@@ -490,6 +547,7 @@ export function buildOpenApiDocument() {
       { name: 'Checklists', description: 'Technical checklists & templates (Phase 1)' },
       { name: 'Daily Tracker', description: 'Developer daily updates (Phase 1)' },
       { name: 'Dashboard', description: 'Live delivery metrics (Phase 1)' },
+      { name: 'Collaboration', description: 'Comments, notifications, activity, search (Phase 2)' },
     ],
   });
 }
