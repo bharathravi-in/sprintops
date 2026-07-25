@@ -4,7 +4,10 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   plugins: [react()],
   server: {
-    port: 5173,
+    // Dedicated port for SprintOps; strictPort avoids silently drifting to
+    // another port when this one is busy (which caused a wrong-app mix-up).
+    port: 5180,
+    strictPort: true,
     proxy: {
       '/api': {
         target: process.env.VITE_API_BASE_URL ?? 'http://localhost:4000',

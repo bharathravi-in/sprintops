@@ -11,7 +11,9 @@ const brand = {
   dark: '#4338ca',
 };
 
-const RADIUS = 12;
+// Jira-like: subtle, mostly-square corners. Base is small so sx `borderRadius`
+// multipliers (n × RADIUS) stay tight; component overrides set absolute px.
+const RADIUS = 4;
 
 export function getTheme(mode: PaletteMode): Theme {
   const isDark = mode === 'dark';
@@ -56,21 +58,21 @@ export function getTheme(mode: PaletteMode): Theme {
     },
   });
 
-  const softShadow = isDark
-    ? '0 1px 2px rgba(0,0,0,0.4), 0 8px 24px rgba(0,0,0,0.35)'
-    : '0 1px 2px rgba(16,24,40,0.04), 0 8px 24px rgba(16,24,40,0.06)';
+  // Subtle elevation for popovers/menus (cards stay flat with a border).
+  const popShadow = isDark
+    ? '0 4px 12px rgba(0,0,0,0.4)'
+    : '0 4px 12px rgba(9,30,66,0.15)';
 
   theme.components = {
     MuiCssBaseline: {
       styleOverrides: {
         body: {
           backgroundColor: theme.palette.background.default,
-          // Refined scrollbars.
-          scrollbarColor: `${isDark ? '#334155' : '#cbd5e1'} transparent`,
+          scrollbarColor: `${isDark ? '#334155' : '#c1c7d0'} transparent`,
           '&::-webkit-scrollbar, & *::-webkit-scrollbar': { width: 10, height: 10 },
           '&::-webkit-scrollbar-thumb, & *::-webkit-scrollbar-thumb': {
-            borderRadius: 8,
-            backgroundColor: isDark ? '#334155' : '#cbd5e1',
+            borderRadius: 6,
+            backgroundColor: isDark ? '#334155' : '#c1c7d0',
             border: '2px solid transparent',
             backgroundClip: 'content-box',
           },
@@ -85,26 +87,32 @@ export function getTheme(mode: PaletteMode): Theme {
       styleOverrides: {
         root: {
           border: `1px solid ${theme.palette.divider}`,
-          borderRadius: 16,
-          boxShadow: softShadow,
+          borderRadius: 6,
+          boxShadow: 'none',
         },
       },
+    },
+    MuiDialog: {
+      styleOverrides: { paper: { borderRadius: 8 } },
+    },
+    MuiMenu: {
+      styleOverrides: { paper: { borderRadius: 6, boxShadow: popShadow, border: `1px solid ${theme.palette.divider}` } },
+    },
+    MuiPopover: {
+      styleOverrides: { paper: { borderRadius: 6, boxShadow: popShadow } },
     },
     MuiButton: {
       defaultProps: { disableElevation: true },
       styleOverrides: {
-        root: { borderRadius: 10, paddingInline: 16, paddingBlock: 8 },
-        containedPrimary: {
-          boxShadow: `0 1px 2px ${alpha(brand.main, 0.4)}`,
-          '&:hover': { boxShadow: `0 4px 12px ${alpha(brand.main, 0.35)}` },
-        },
-        sizeLarge: { paddingBlock: 11, fontSize: '0.95rem' },
+        root: { borderRadius: 5, paddingInline: 14, paddingBlock: 6 },
+        containedPrimary: { boxShadow: 'none', '&:hover': { boxShadow: 'none' } },
+        sizeLarge: { paddingBlock: 9, fontSize: '0.9rem' },
       },
     },
     MuiOutlinedInput: {
       styleOverrides: {
         root: {
-          borderRadius: 10,
+          borderRadius: 5,
           backgroundColor: isDark ? alpha('#ffffff', 0.02) : '#fff',
         },
       },
@@ -113,8 +121,8 @@ export function getTheme(mode: PaletteMode): Theme {
     MuiListItemButton: {
       styleOverrides: {
         root: {
-          borderRadius: 10,
-          marginInline: 8,
+          borderRadius: 5,
+          marginInline: 6,
           '&.Mui-selected': {
             backgroundColor: alpha(theme.palette.primary.main, isDark ? 0.18 : 0.1),
             color: theme.palette.primary.main,
@@ -125,13 +133,18 @@ export function getTheme(mode: PaletteMode): Theme {
       },
     },
     MuiListItemIcon: { styleOverrides: { root: { minWidth: 38 } } },
-    MuiChip: { styleOverrides: { root: { fontWeight: 600, borderRadius: 8 } } },
+    MuiChip: {
+      styleOverrides: {
+        root: { fontWeight: 600, borderRadius: 4 },
+        sizeSmall: { height: 20, fontSize: '0.7rem' },
+        label: { paddingInline: 8 },
+      },
+    },
     MuiAppBar: {
       defaultProps: { elevation: 0, color: 'default' },
       styleOverrides: {
         root: {
-          backgroundColor: alpha(theme.palette.background.paper, isDark ? 0.8 : 0.85),
-          backdropFilter: 'saturate(180%) blur(8px)',
+          backgroundColor: theme.palette.background.paper,
           borderBottom: `1px solid ${theme.palette.divider}`,
         },
       },
@@ -140,13 +153,14 @@ export function getTheme(mode: PaletteMode): Theme {
       styleOverrides: {
         paper: {
           backgroundColor: theme.palette.background.paper,
-          borderRight: `1px solid ${theme.palette.divider}`,
+          borderColor: theme.palette.divider,
         },
       },
     },
+    MuiDialogTitle: { styleOverrides: { root: { fontSize: '1.05rem', fontWeight: 700 } } },
     MuiTooltip: {
       styleOverrides: {
-        tooltip: { borderRadius: 8, fontSize: '0.75rem', paddingBlock: 6, paddingInline: 10 },
+        tooltip: { borderRadius: 4, fontSize: '0.75rem', paddingBlock: 5, paddingInline: 9 },
       },
     },
   };

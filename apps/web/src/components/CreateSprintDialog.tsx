@@ -60,9 +60,9 @@ export function CreateSprintDialog({
   });
 
   return (
-    <Dialog open={open} onClose={close} maxWidth="xs" fullWidth PaperProps={{ sx: { borderRadius: 3 } }}>
+    <Dialog open={open} onClose={close} maxWidth="xs" fullWidth>
       <form onSubmit={onSubmit}>
-        <DialogTitle sx={{ fontWeight: 700 }}>New sprint</DialogTitle>
+        <DialogTitle>New sprint</DialogTitle>
         <DialogContent>
           <Stack spacing={2.25} mt={0.5}>
             {error && <Alert severity="error">{error}</Alert>}

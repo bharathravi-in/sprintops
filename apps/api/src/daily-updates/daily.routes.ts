@@ -1,7 +1,6 @@
 import { Router } from 'express';
 import { createDailyUpdateSchema } from '@sprintops/shared';
 import { authenticate } from '../middleware/authenticate.js';
-import { authorize } from '../middleware/authorize.js';
 import { validate } from '../middleware/validate.js';
 import { asyncHandler } from '../utils/async-handler.js';
 import * as controller from './daily.controller.js';
@@ -10,12 +9,8 @@ export const dailyUpdatesRouter = Router();
 
 dailyUpdatesRouter.use(authenticate);
 
-// Everyone in the tenant can view (developers are scoped to their own in the
-// controller); developers own the create action (log their own updates).
-dailyUpdatesRouter.get('/', authorize('daily_tracker', 'view'), asyncHandler(controller.list));
-dailyUpdatesRouter.post(
-  '/',
-  authorize('daily_tracker', 'own'),
-  validate(createDailyUpdateSchema),
-  asyncHandler(controller.create)
-);
+// Any tenant member can log/view their OWN daily updates (the controller scopes
+// developers to their own rows and always stamps user_id = caller). Logging
+// your own work isn't a privileged action, so no role gate beyond auth.
+dailyUpdatesRouter.get('/', asyncHandler(controller.list));
+dailyUpdatesRouter.post('/', validate(createDailyUpdateSchema), asyncHandler(controller.create));

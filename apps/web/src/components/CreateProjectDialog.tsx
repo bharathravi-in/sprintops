@@ -52,9 +52,9 @@ export function CreateProjectDialog({ open, onClose }: { open: boolean; onClose:
   });
 
   return (
-    <Dialog open={open} onClose={close} maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: 3 } }}>
+    <Dialog open={open} onClose={close} maxWidth="sm" fullWidth>
       <form onSubmit={onSubmit}>
-        <DialogTitle sx={{ fontWeight: 700 }}>New project</DialogTitle>
+        <DialogTitle>New project</DialogTitle>
         <DialogContent>
           <Stack spacing={2.25} mt={0.5}>
             {error && <Alert severity="error">{error}</Alert>}

@@ -68,6 +68,8 @@ export async function insertFeature(
       position,
       project_id: input.projectId,
       sprint_id: input.sprintId ?? null,
+      parent_id: input.parentId ?? null,
+      type: input.type ?? 'task',
       title: input.title,
       description: input.description ?? null,
       acceptance_criteria: input.acceptanceCriteria ?? null,
@@ -94,6 +96,8 @@ export async function insertFeature(
 }
 
 const FIELD_MAP: Record<string, string> = {
+  type: 'type',
+  parentId: 'parent_id',
   title: 'title',
   description: 'description',
   acceptanceCriteria: 'acceptance_criteria',

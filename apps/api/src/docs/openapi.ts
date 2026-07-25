@@ -10,8 +10,10 @@ import {
   createFeatureSchema,
   createProjectSchema,
   createSprintSchema,
+  createStandupSchema,
   createTemplateSchema,
   inviteUserSchema,
+  upsertStandupEntrySchema,
   loginSchema,
   moveFeatureSchema,
   refreshSchema,
@@ -424,6 +426,47 @@ registry.registerPath({
   responses: { 200: { description: 'Summary', ...json(z.any()) } },
 });
 
+// ── Standups ──────────────────────────────────────────────────────────────
+registry.register('CreateStandupInput', createStandupSchema.openapi('CreateStandupInput'));
+registry.register('UpsertStandupEntryInput', upsertStandupEntrySchema.openapi('UpsertStandupEntryInput'));
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/standups',
+  tags: ['Standups'],
+  summary: 'List standups (optionally by projectId)',
+  security: [{ [bearerAuth.name]: [] }],
+  request: { query: z.object({ projectId: z.string().uuid().optional() }) },
+  responses: { 200: { description: 'Standups', ...json(z.object({ data: z.array(z.any()) })) } },
+});
+registry.registerPath({
+  method: 'post',
+  path: '/api/standups',
+  tags: ['Standups'],
+  summary: "Start (or reuse) today's standup for a sprint",
+  security: [{ [bearerAuth.name]: [] }],
+  request: { body: json(createStandupSchema) },
+  responses: { 201: { description: 'Standup' } },
+});
+registry.registerPath({
+  method: 'get',
+  path: '/api/standups/{id}',
+  tags: ['Standups'],
+  summary: 'Standup with all attendee entries',
+  security: [{ [bearerAuth.name]: [] }],
+  request: { params: z.object({ id: z.string().uuid() }) },
+  responses: { 200: { description: 'Standup detail' } },
+});
+registry.registerPath({
+  method: 'post',
+  path: '/api/standups/{id}/entries',
+  tags: ['Standups'],
+  summary: "Submit/update the caller's Yesterday/Today/Blockers",
+  security: [{ [bearerAuth.name]: [] }],
+  request: { params: z.object({ id: z.string().uuid() }), body: json(upsertStandupEntrySchema) },
+  responses: { 200: { description: 'Updated standup detail' } },
+});
+
 /** The generated OpenAPI 3.0 document, served as JSON and via Swagger UI. */
 export function buildOpenApiDocument() {
   const generator = new OpenApiGeneratorV3(registry.definitions);
@@ -442,6 +485,7 @@ export function buildOpenApiDocument() {
       { name: 'Auth', description: 'Registration, login, sessions, invitations' },
       { name: 'Projects', description: 'Project CRUD (Phase 1)' },
       { name: 'Sprints', description: 'Sprint planning (Phase 1)' },
+      { name: 'Standups', description: 'Daily standup meetings (Phase 1)' },
       { name: 'Features', description: 'Feature execution & board (Phase 1)' },
       { name: 'Checklists', description: 'Technical checklists & templates (Phase 1)' },
       { name: 'Daily Tracker', description: 'Developer daily updates (Phase 1)' },

@@ -29,10 +29,58 @@ export const COMPLEXITIES = ['xs', 's', 'm', 'l', 'xl'] as const;
 export const complexity = z.enum(COMPLEXITIES);
 export type Complexity = z.infer<typeof complexity>;
 
+// Issue types (Jira-style). Hierarchy: Epic → Story/Task/Bug → Subtask.
+export const FEATURE_TYPES = ['epic', 'story', 'task', 'bug', 'subtask'] as const;
+export const featureType = z.enum(FEATURE_TYPES);
+export type FeatureType = z.infer<typeof featureType>;
+
+export const FEATURE_TYPE_META: Record<FeatureType, { label: string; color: string }> = {
+  epic: { label: 'Epic', color: '#8777d9' },
+  story: { label: 'Story', color: '#36b37e' },
+  task: { label: 'Task', color: '#4f7ce6' },
+  bug: { label: 'Bug', color: '#e5493a' },
+  subtask: { label: 'Subtask', color: '#4bade8' },
+};
+
+/**
+ * Allowed parent types for each issue type (empty = top-level).
+ *   Epic: top-level
+ *   Story/Task/Bug: optionally under an Epic
+ *   Subtask: under a Story/Task/Bug
+ */
+export const PARENT_TYPES: Record<FeatureType, FeatureType[]> = {
+  epic: [],
+  story: ['epic'],
+  task: ['epic'],
+  bug: ['epic'],
+  subtask: ['story', 'task', 'bug'],
+};
+
+export const canHaveParent = (type: FeatureType): boolean => PARENT_TYPES[type].length > 0;
+export const isParentRequired = (type: FeatureType): boolean => type === 'subtask';
+
+/** The kind of child you create under a given issue (null = no children). */
+export function defaultChildType(parent: FeatureType): FeatureType | null {
+  if (parent === 'epic') return 'story';
+  if (parent === 'subtask') return null;
+  return 'subtask'; // story / task / bug
+}
+export const canHaveChildren = (type: FeatureType): boolean => defaultChildType(type) !== null;
+
+/** All valid child types for a parent (inverse of PARENT_TYPES). */
+export function childTypesOf(parent: FeatureType): FeatureType[] {
+  return FEATURE_TYPES.filter((t) => PARENT_TYPES[t].includes(parent));
+}
+
+/** Types allowed at the top level (everything except those that require a parent). */
+export const TOP_LEVEL_TYPES: FeatureType[] = FEATURE_TYPES.filter((t) => !isParentRequired(t));
+
 export const featureSchema = baseEntitySchema.extend({
   project_id: uuid,
   sprint_id: uuid.nullable(),
+  parent_id: uuid.nullable(),
   feature_key: z.string().nullable(),
+  type: featureType,
   title: z.string(),
   description: z.string().nullable(),
   acceptance_criteria: z.string().nullable(),
@@ -59,6 +107,8 @@ export type Feature = z.infer<typeof featureSchema>;
 export const createFeatureSchema = z.object({
   projectId: uuid,
   sprintId: uuid.optional(),
+  parentId: uuid.optional(),
+  type: featureType.optional(),
   title: z.string().min(2).max(200),
   description: z.string().max(5000).optional(),
   acceptanceCriteria: z.string().max(5000).optional(),

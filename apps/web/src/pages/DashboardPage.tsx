@@ -40,6 +40,7 @@ const ACTION_TEXT: Record<string, string> = {
   checklist_item_added: 'added a checklist item to',
   checklist_template_applied: 'applied a template to',
   daily_update_added: 'logged a daily update on',
+  standup_blocker: '🚩 flagged a blocker in',
 };
 
 function relativeTime(iso: string): string {
@@ -53,7 +54,13 @@ function relativeTime(iso: string): string {
 }
 
 function activityTarget(meta: Record<string, unknown>): string {
-  return (meta.title as string) || (meta.name as string) || (meta.key as string) || '';
+  return (
+    (meta.title as string) ||
+    (meta.name as string) ||
+    (meta.key as string) ||
+    (meta.reference as string) ||
+    ''
+  );
 }
 
 export function DashboardPage() {
@@ -93,10 +100,10 @@ export function DashboardPage() {
       ) : (
         <Grid container spacing={2.5}>
           <Grid item xs={12} sm={6} md={3}>
-            <StatCard index={0} label="Features in progress" value={data?.counts.inProgress ?? 0} icon={<AssignmentTurnedInRoundedIcon />} color="primary" />
+            <StatCard index={0} label="Issues in progress" value={data?.counts.inProgress ?? 0} icon={<AssignmentTurnedInRoundedIcon />} color="primary" />
           </Grid>
           <Grid item xs={12} sm={6} md={3}>
-            <StatCard index={1} label="Delayed features" value={data?.counts.delayed ?? 0} icon={<AccessTimeRoundedIcon />} color="warning" />
+            <StatCard index={1} label="Delayed issues" value={data?.counts.delayed ?? 0} icon={<AccessTimeRoundedIcon />} color="warning" />
           </Grid>
           <Grid item xs={12} sm={6} md={3}>
             <StatCard index={2} label="Blocked" value={data?.counts.blocked ?? 0} icon={<BlockRoundedIcon />} color="error" />

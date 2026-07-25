@@ -11,3 +11,4 @@ export * from './sprint.js';
 export * from './feature.js';
 export * from './checklist.js';
 export * from './daily.js';
+export * from './standup.js';

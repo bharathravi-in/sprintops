@@ -6,6 +6,7 @@ import { dashboardRouter } from './dashboard/dashboard.routes.js';
 import { featuresRouter } from './features/feature.routes.js';
 import { projectsRouter } from './projects/project.routes.js';
 import { sprintsRouter } from './sprints/sprint.routes.js';
+import { standupsRouter } from './standups/standup.routes.js';
 import { usersRouter } from './users/user.routes.js';
 
 /**
@@ -23,6 +24,7 @@ apiRouter.use('/users', usersRouter);
 apiRouter.use('/dashboard', dashboardRouter);
 apiRouter.use('/projects', projectsRouter);
 apiRouter.use('/sprints', sprintsRouter);
+apiRouter.use('/standups', standupsRouter);
 apiRouter.use('/features', featuresRouter);
 apiRouter.use('/checklists', checklistsRouter);
 apiRouter.use('/daily-updates', dailyUpdatesRouter);
